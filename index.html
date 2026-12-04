@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calculadora de subredes y VLSM</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    background: #f2f5f9;
+    color: #1f2937;
+    margin: 0;
+    padding: 20px;
+    line-height: 1.5;
+  }
+  .contenedor { max-width: 820px; margin: 0 auto; }
+  header { text-align: center; margin-bottom: 24px; }
+  header h1 { margin: 0 0 4px; font-size: 1.7rem; color: #0f2a4a; }
+  header p { margin: 0; color: #5b6b7f; }
+  .tarjeta {
+    background: #fff;
+    border: 1px solid #dbe3ec;
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 20px;
+    box-shadow: 0 1px 3px rgba(15, 42, 74, .08);
+  }
+  .tarjeta h2 { margin: 0 0 4px; font-size: 1.2rem; color: #0f2a4a; }
+  .tarjeta .descripcion { color: #5b6b7f; margin: 0 0 16px; font-size: .95rem; }
+  .fila { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; }
+  .campo { flex: 1; min-width: 150px; }
+  .campo label { display: block; font-weight: 600; font-size: .9rem; margin-bottom: 4px; }
+  .campo input {
+    width: 100%;
+    padding: 9px 10px;
+    font-size: 1rem;
+    border: 1px solid #c3cedb;
+    border-radius: 8px;
+  }
+  .campo input:focus { outline: 2px solid #2563eb; border-color: #2563eb; }
+  .campo small { color: #6b7a8d; font-weight: 400; }
+  button {
+    background: #2563eb;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 18px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button:hover { background: #1d4ed8; }
+  button.secundario {
+    background: #e8eef5;
+    color: #0f2a4a;
+    font-weight: 500;
+    padding: 6px 12px;
+    font-size: .85rem;
+  }
+  button.secundario:hover { background: #dbe5f0; }
+  .ejemplos { margin-top: 10px; font-size: .9rem; color: #5b6b7f; }
+  .ejemplos button { margin: 2px 4px 2px 0; }
+  .resultado { margin-top: 16px; }
+  table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #e5eaf0; }
+  th { background: #f0f4f8; color: #0f2a4a; }
+  td:first-child { font-weight: 600; color: #334155; white-space: nowrap; }
+  .error {
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #991b1b;
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-top: 16px;
+  }
+  .nota {
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    color: #1e40af;
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-top: 16px;
+    font-size: .95rem;
+  }
+  footer { text-align: center; color: #6b7a8d; font-size: .85rem; margin-top: 8px; }
+  @media (max-width: 560px) {
+    td:first-child { white-space: normal; }
+  }
+</style>
+</head>
+<body>
+<div class="contenedor">
+  <header>
+    <h1>Calculadora de subredes y VLSM</h1>
+    <p>Para estudiantes de redes: subredes y planificación VLSM, sin internet.</p>
+  </header>
+
+  <!-- ============ CALCULADORA DE SUBRED ============ -->
+  <section class="tarjeta">
+    <h2>1. Calculadora de subred</h2>
+    <p class="descripcion">Escribe una dirección IP y su prefijo CIDR (o la máscara) para ver su red, broadcast y hosts.</p>
+    <div class="fila">
+      <div class="campo">
+        <label for="ip">Dirección IP</label>
+        <input id="ip" type="text" placeholder="192.168.1.10" autocomplete="off">
+      </div>
+      <div class="campo">
+        <label for="cidr">Prefijo CIDR</label>
+        <input id="cidr" type="number" min="0" max="32" placeholder="24" autocomplete="off">
+      </div>
+      <div class="campo">
+        <label for="mascara">o máscara <small>(opcional)</small></label>
+        <input id="mascara" type="text" placeholder="255.255.255.0" autocomplete="off">
+      </div>
+    </div>
+    <button id="btn-subred" type="button">Calcular subred</button>
+    <div class="ejemplos">
+      Ejemplos:
+      <button type="button" class="secundario" data-ip="192.168.1.0" data-cidr="24">192.168.1.0/24</button>
+      <button type="button" class="secundario" data-ip="10.0.0.0" data-cidr="8">10.0.0.0/8</button>
+      <button type="button" class="secundario" data-ip="172.16.5.10" data-cidr="20">172.16.5.10/20</button>
+    </div>
+    <div id="resultado-subred" class="resultado"></div>
+  </section>
+
+  <!-- ============ PLANIFICADOR VLSM ============ -->
+  <section class="tarjeta">
+    <h2>2. Planificador VLSM</h2>
+    <p class="descripcion">Divide una red base en subredes del tamaño justo para cada grupo de hosts. Se asignan de la más grande a la más chica para no desperdiciar direcciones.</p>
+    <div class="fila">
+      <div class="campo">
+        <label for="vlsm-ip">Red base</label>
+        <input id="vlsm-ip" type="text" placeholder="192.168.1.0" autocomplete="off">
+      </div>
+      <div class="campo">
+        <label for="vlsm-cidr">Prefijo CIDR de la red base</label>
+        <input id="vlsm-cidr" type="number" min="0" max="32" placeholder="24" autocomplete="off">
+      </div>
+    </div>
+    <div class="fila">
+      <div class="campo">
+        <label for="vlsm-hosts">Hosts que necesita cada subred <small>(separados por comas)</small></label>
+        <input id="vlsm-hosts" type="text" placeholder="50, 20, 10, 5" autocomplete="off">
+      </div>
+    </div>
+    <button id="btn-vlsm" type="button">Planificar subredes</button>
+    <div class="ejemplos">
+      Ejemplos:
+      <button type="button" class="secundario" data-base-ip="192.168.1.0" data-base-cidr="24" data-hosts="50, 20, 10, 5">192.168.1.0/24: 50, 20, 10, 5</button>
+      <button type="button" class="secundario" data-base-ip="172.20.0.0" data-base-cidr="22" data-hosts="400, 200, 100, 50">172.20.0.0/22: 400, 200, 100, 50</button>
+    </div>
+    <div id="resultado-vlsm" class="resultado"></div>
+  </section>
+
+  <footer>Calculadora de subredes y VLSM · Uso libre · Funciona sin internet, solo abre este archivo en tu navegador.</footer>
+</div>
+
+<script>
+/* ================= Lógica (sin dependencias del DOM) ================= */
+
+function ipToInt(s) {
+  if (typeof s !== 'string') return null;
+  var p = s.trim().split('.');
+  if (p.length !== 4) return null;
+  var n = 0;
+  for (var i = 0; i < 4; i++) {
+    if (!/^\d+$/.test(p[i])) return null;
+    var v = Number(p[i]);
+    if (v < 0 || v > 255) return null;
+    n = n * 256 + v;
+  }
+  return n >>> 0;
+}
+
+function intToIp(n) {
+  n = n >>> 0;
+  return ((n >>> 24) & 255) + '.' + ((n >>> 16) & 255) + '.' + ((n >>> 8) & 255) + '.' + (n & 255);
+}
+
+function maskFromCidr(c) {
+  return c === 0 ? 0 : (0xFFFFFFFF << (32 - c)) >>> 0;
+}
+
+function cidrFromMask(m) {
+  var c = 0, vistoCero = false;
+  for (var i = 31; i >= 0; i--) {
+    var bit = (m >>> i) & 1;
+    if (bit === 1) {
+      if (vistoCero) return null; // unos después de un cero: máscara no válida
+      c++;
+    } else {
+      vistoCero = true;
+    }
+  }
+  return c;
+}
+
+function claseDe(ip) {
+  var primero = (ip >>> 24) & 255;
+  if (primero >= 1 && primero <= 126) return 'A';
+  if (primero === 127) return 'A (loopback)';
+  if (primero >= 128 && primero <= 191) return 'B';
+  if (primero >= 192 && primero <= 223) return 'C';
+  if (primero >= 224 && primero <= 239) return 'D (multicast)';
+  return 'E (experimental)';
+}
+
+function tipoDe(ip) {
+  var a = (ip >>> 24) & 255, b = (ip >>> 16) & 255;
+  if (a === 10) return 'Privada';
+  if (a === 172 && b >= 16 && b <= 31) return 'Privada';
+  if (a === 192 && b === 168) return 'Privada';
+  if (a === 127) return 'Loopback (no se enruta)';
+  if (a === 169 && b === 254) return 'Enlace local / APIPA';
+  return 'Pública';
+}
+
+/* Calcula los datos de una subred a partir de una IP y un prefijo CIDR. */
+function calcSubnet(ipStr, cidr) {
+  var ip = ipToInt(ipStr);
+  if (ip === null) return { error: 'La dirección IP no es válida. Usa el formato 0.0.0.0, por ejemplo 192.168.1.10.' };
+  if (typeof cidr !== 'number' || isNaN(cidr) || cidr < 0 || cidr > 32 || Math.floor(cidr) !== cidr) {
+    return { error: 'El prefijo CIDR debe ser un número entero entre 0 y 32.' };
+  }
+  var mask = maskFromCidr(cidr);
+  var hostBits = 32 - cidr;
+  var network = (ip & mask) >>> 0;
+  var broadcast = (network | (~mask >>> 0)) >>> 0;
+  var total = Math.pow(2, hostBits);
+  var usable, primero, ultimo;
+  if (cidr === 32) { usable = 1; primero = network; ultimo = network; }
+  else if (cidr === 31) { usable = 2; primero = network; ultimo = broadcast; } // RFC 3021
+  else { usable = total - 2; primero = (network + 1) >>> 0; ultimo = (broadcast - 1) >>> 0; }
+  return {
+    ip: intToIp(ip), cidr: cidr,
+    network: intToIp(network), broadcast: intToIp(broadcast),
+    mask: intToIp(mask), wildcard: intToIp((~mask) >>> 0),
+    total: total, usable: usable,
+    first: intToIp(primero), last: intToIp(ultimo),
+    clase: claseDe(ip), tipo: tipoDe(ip)
+  };
+}
+
+/* El prefijo más chico (red más grande) que cubre "need" hosts utilizables. */
+function smallestPrefix(need) {
+  for (var h = 2; h <= 32; h++) {
+    if (Math.pow(2, h) - 2 >= need) return 32 - h;
+  }
+  return null;
+}
+
+/* Planifica subredes VLSM: de la más grande a la más chica. */
+function planVLSM(baseIpStr, baseCidr, needs) {
+  var base = calcSubnet(baseIpStr, baseCidr);
+  if (base.error) return { error: base.error };
+  if (!needs || needs.length === 0) {
+    return { error: 'Escribe cuántos hosts necesita cada subred, separados por comas. Ejemplo: 50, 20, 10, 5' };
+  }
+  for (var k = 0; k < needs.length; k++) {
+    if (typeof needs[k] !== 'number' || isNaN(needs[k]) || needs[k] < 1 || Math.floor(needs[k]) !== needs[k]) {
+      return { error: 'Cada cantidad de hosts debe ser un número entero mayor que 0.' };
+    }
+  }
+  var ordenadas = needs.slice().sort(function (a, b) { return b - a; });
+  var cursor = ipToInt(base.network);
+  var fin = ipToInt(base.broadcast);
+  var filas = [];
+  for (var i = 0; i < ordenadas.length; i++) {
+    var need = ordenadas[i];
+    var prefix = smallestPrefix(need);
+    if (prefix === null) {
+      return { error: 'La subred de ' + need + ' hosts no cabe en ninguna red.' };
+    }
+    if (prefix < baseCidr) {
+      return { error: 'La subred de ' + need + ' hosts necesita una red más grande que la red base /' + baseCidr + '. Usa una red base más grande o pide menos hosts.' };
+    }
+    var bloque = Math.pow(2, 32 - prefix);
+    var alineada = Math.ceil(cursor / bloque) * bloque;
+    if (alineada + bloque - 1 > fin) {
+      return { error: 'No caben todas las subredes en ' + base.network + '/' + baseCidr + '. Al llegar a la subred de ' + need + ' hosts ya no queda espacio. Pide menos hosts o usa una red base más grande.' };
+    }
+    var sub = calcSubnet(intToIp(alineada), prefix);
+    filas.push({
+      nombre: 'Subred ' + (i + 1), pedidos: need,
+      red: sub.network + '/' + prefix, broadcast: sub.broadcast,
+      mask: sub.mask, usable: sub.usable,
+      rango: sub.first + ' - ' + sub.last
+    });
+    cursor = alineada + bloque;
+  }
+  var libres = fin - cursor + 1;
+  return { rows: filas, base: base, libres: libres };
+}
+
+/* ================= Interfaz ================= */
+if (typeof document !== 'undefined') {
+  function mostrarError(contenedor, mensaje) {
+    contenedor.innerHTML = '<div class="error">' + mensaje + '</div>';
+  }
+
+  function tablaSubred(r) {
+    return '<table>' +
+      '<tr><th>Dato</th><th>Valor</th></tr>' +
+      '<tr><td>Dirección IP</td><td>' + r.ip + '/' + r.cidr + '</td></tr>' +
+      '<tr><td>Dirección de red</td><td>' + r.network + '</td></tr>' +
+      '<tr><td>Broadcast</td><td>' + r.broadcast + '</td></tr>' +
+      '<tr><td>Máscara de subred</td><td>' + r.mask + '</td></tr>' +
+      '<tr><td>Wildcard</td><td>' + r.wildcard + '</td></tr>' +
+      '<tr><td>Total de direcciones</td><td>' + r.total.toLocaleString('es-MX') + '</td></tr>' +
+      '<tr><td>Hosts utilizables</td><td>' + r.usable.toLocaleString('es-MX') + '</td></tr>' +
+      '<tr><td>Primer host utilizable</td><td>' + r.first + '</td></tr>' +
+      '<tr><td>Último host utilizable</td><td>' + r.last + '</td></tr>' +
+      '<tr><td>Clase</td><td>' + r.clase + '</td></tr>' +
+      '<tr><td>Tipo</td><td>' + r.tipo + '</td></tr>' +
+      '</table>';
+  }
+
+  document.getElementById('btn-subred').addEventListener('click', function () {
+    var cont = document.getElementById('resultado-subred');
+    var ip = document.getElementById('ip').value;
+    var mascaraTxt = document.getElementById('mascara').value.trim();
+    var cidr;
+    if (mascaraTxt !== '') {
+      var m = ipToInt(mascaraTxt);
+      if (m === null) { mostrarError(cont, 'La máscara no es válida. Usa el formato 255.255.255.0.'); return; }
+      cidr = cidrFromMask(m);
+      if (cidr === null) { mostrarError(cont, 'Esa máscara no es válida: los unos deben ir seguidos, por ejemplo 255.255.240.0.'); return; }
+    } else {
+      cidr = Number(document.getElementById('cidr').value);
+    }
+    var r = calcSubnet(ip, cidr);
+    if (r.error) { mostrarError(cont, r.error); return; }
+    cont.innerHTML = tablaSubred(r);
+  });
+
+  document.getElementById('btn-vlsm').addEventListener('click', function () {
+    var cont = document.getElementById('resultado-vlsm');
+    var baseIp = document.getElementById('vlsm-ip').value;
+    var baseCidr = Number(document.getElementById('vlsm-cidr').value);
+    var texto = document.getElementById('vlsm-hosts').value;
+    var needs = texto.split(',').map(function (x) { return Number(x.trim()); }).filter(function (x) { return x !== '' && !isNaN(x); });
+    // Detectar texto no numérico
+    var partes = texto.split(',').map(function (x) { return x.trim(); }).filter(function (x) { return x !== ''; });
+    if (partes.length !== needs.length) {
+      mostrarError(cont, 'Revisa los hosts: solo se aceptan números separados por comas. Ejemplo: 50, 20, 10, 5');
+      return;
+    }
+    var r = planVLSM(baseIp, baseCidr, needs);
+    if (r.error) { mostrarError(cont, r.error); return; }
+    var html = '<table><tr><th>Subred</th><th>Hosts pedidos</th><th>Red</th><th>Broadcast</th><th>Máscara</th><th>Hosts útiles</th><th>Rango utilizable</th></tr>';
+    r.rows.forEach(function (f) {
+      html += '<tr><td>' + f.nombre + '</td><td>' + f.pedidos + '</td><td>' + f.red + '</td><td>' + f.broadcast + '</td><td>' + f.mask + '</td><td>' + f.usable + '</td><td>' + f.rango + '</td></tr>';
+    });
+    html += '</table>';
+    html += '<div class="nota">Red base: ' + r.base.network + '/' + r.base.cidr + ' · Direcciones sin asignar: ' + r.libres.toLocaleString('es-MX') + '</div>';
+    cont.innerHTML = html;
+  });
+
+  // Botones de ejemplo de la calculadora
+  var botonesSubred = document.querySelectorAll('[data-ip]');
+  botonesSubred.forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.getElementById('ip').value = b.getAttribute('data-ip');
+      document.getElementById('cidr').value = b.getAttribute('data-cidr');
+      document.getElementById('mascara').value = '';
+      document.getElementById('btn-subred').click();
+    });
+  });
+
+  // Botones de ejemplo del planificador VLSM
+  var botonesVlsm = document.querySelectorAll('[data-base-ip]');
+  botonesVlsm.forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.getElementById('vlsm-ip').value = b.getAttribute('data-base-ip');
+      document.getElementById('vlsm-cidr').value = b.getAttribute('data-base-cidr');
+      document.getElementById('vlsm-hosts').value = b.getAttribute('data-hosts');
+      document.getElementById('btn-vlsm').click();
+    });
+  });
+}
+</script>
+</body>
+</html>
